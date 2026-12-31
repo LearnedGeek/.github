@@ -71,6 +71,17 @@ inputs:
       (slower but immune to the parallel-worker crash).
     required: false
     default: ""
+  test-args:
+    description: >
+      Extra flags to append to `dotnet test`. Empty by default. Use
+      when parallel test-assembly execution exhausts a self-hosted
+      runner's memory — e.g. `-maxcpucount:4` to cap MSBuild-level
+      parallelism (which drives how many test-assembly processes
+      dotnet test spawns concurrently). Same escape-hatch role as
+      build-args, but for the test phase, where xUnit's per-assembly
+      processes are the usual memory-peak driver.
+    required: false
+    default: ""
   upload-logs:
     description: >
       When "true" (default), upload build-attempt logs as a workflow
@@ -183,19 +194,26 @@ runs:
         VH_SLN: ${{ inputs.solution }}
         VH_CONFIG: ${{ inputs.configuration }}
         VH_TEST_FILTER: ${{ inputs.test-filter }}
+        VH_TEST_ARGS: ${{ inputs.test-args }}
       run: |
         set -euo pipefail
+        # Word-splitting on VH_TEST_ARGS is intentional — callers pass
+        # extra flags as space-separated tokens, same pattern as
+        # VH_BUILD_ARGS / VH_RESTORE_ARGS above. VH_SLN is quoted so
+        # paths with spaces stay one argument.
         if [ -n "${VH_TEST_FILTER}" ]; then
           dotnet test "${VH_SLN}" \
             --configuration "${VH_CONFIG}" \
             --no-build \
             --verbosity normal \
-            --filter "${VH_TEST_FILTER}"
+            --filter "${VH_TEST_FILTER}" \
+            ${VH_TEST_ARGS}
         else
           dotnet test "${VH_SLN}" \
             --configuration "${VH_CONFIG}" \
             --no-build \
-            --verbosity normal
+            --verbosity normal \
+            ${VH_TEST_ARGS}
         fi
 
     - name: Upload build attempt logs

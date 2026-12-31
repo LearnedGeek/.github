@@ -40,6 +40,7 @@ logic in one place.
 | `backoff-seconds` | no | `30` | Sleep between attempts. |
 | `restore-args` | no | `""` | Extra `dotnet restore` flags. |
 | `build-args` | no | `""` | Extra `dotnet build` flags. Escape hatch: pass `-m:1` if MSB4166 becomes chronic on a specific caller. |
+| `test-args` | no | `""` | Extra `dotnet test` flags. Use to cap parallel test-assembly processes on memory-constrained runners, e.g. `-maxcpucount:4`. |
 | `upload-logs` | no | `"true"` | Upload per-attempt build logs as an artifact for post-mortem. |
 
 ## Retry behavior
